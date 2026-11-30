@@ -92,7 +92,7 @@ def format_auth_cookies(auth_cookies: Mapping[str, str]) -> str:
     if not has_valid_auth_cookies(auth_cookies):
         raise ValueError("缺少必要的认证信息")
     return (
-        f"fid={auth_cookies.get('fid', '')}; _d={auth_cookies['_d']}; "
+        f"fid={auth_cookies.get('fid') or FID}; _d={auth_cookies['_d']}; "
         f"UID={auth_cookies['UID']}; vc3={auth_cookies['vc3']}"
     )
 
