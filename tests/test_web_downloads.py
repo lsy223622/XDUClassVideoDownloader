@@ -53,12 +53,15 @@ def test_scan_keeps_saved_config_until_explicit_save(monkeypatch, tmp_path):
     config_path = tmp_path / "automation.ini"
     monkeypatch.setattr(access, "AUTH_CONFIG_FILE", str(tmp_path / "auth.ini"))
     monkeypatch.setattr(app, "AUTOMATION_CONFIG_FILE", str(config_path))
-    monkeypatch.setattr(settings, "get_auth_cookies", lambda *, interactive: {"UID": "123456"})
-    monkeypatch.setattr(settings, "scan_term_courses", lambda *args, **kwargs: {
-        101: {"courseCode": "CS101", "courseName": "数据结构", "id": 1234},
-    })
+    monkeypatch.setattr(settings, "get_auth_cookies", lambda *, interactive, fid=None: {"UID": "123456"})
+
+    def scan(user_id, term_year, term_id, *, auth_cookies):
+        assert user_id == auth_cookies["UID"] == "123456"
+        return {101: {"courseCode": "CS101", "courseName": "数据结构", "id": 1234}}
+
+    monkeypatch.setattr(settings, "scan_term_courses", scan)
     client = app.create_app({"TESTING": True}).test_client()
-    params = {"uid": "123456", "year": 2026, "term": 1, "video_type": "teacher"}
+    params = {"year": 2026, "term": 1, "video_type": "teacher"}
     response = client.post("/api/download/courses", json=params)
     assert response.status_code == 200
     assert not config_path.exists()
@@ -66,10 +69,11 @@ def test_scan_keeps_saved_config_until_explicit_save(monkeypatch, tmp_path):
     course = response.json["courses"][0]
     assert course["live_id"] == "1234"
     assert client.post("/api/automation/config", json={
-        **params, "courses": [{**course, "selected": True}],
+        **params, "uid": "654321", "courses": [{**course, "selected": True}],
     }).status_code == 200
     persisted = config.safe_read_config(str(config_path))
     assert persisted["101"]["download"] == "yes"
+    assert persisted["DEFAULT"]["user_id"] == "123456"
     assert persisted["DEFAULT"]["video_type"] == "teacher"
     assert client.get("/api/automation/config").json["courses"][0]["selected"] is True
 

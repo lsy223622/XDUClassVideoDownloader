@@ -1,14 +1,20 @@
 """Semester automation CLI contracts."""
 
 from argparse import Namespace
+from functools import partial
 
 
-def test_automation_uses_core_default_term(monkeypatch, tmp_path):
+def test_automation_uses_saved_uid_and_core_default_term(monkeypatch, tmp_path):
     from xduclassvideodownloader.cli import automation
+    from xduclassvideodownloader.core import auth
 
+    auth_file = tmp_path / "auth.ini"
+    auth_file.write_text("[AUTH]\n_d = a\nUID = 123456\nvc3 = c\n", encoding="utf-8")
+    monkeypatch.setattr(auth, "_runtime_auth_cache", None)
+    monkeypatch.setattr(auth, "_read_auth_settings", partial(auth._read_auth_settings, str(auth_file)))
+    monkeypatch.setattr(auth, "_read_saved_auth_cookies", partial(auth._read_saved_auth_cookies, str(auth_file)))
     captured = {}
     monkeypatch.setattr(automation, "check_update", lambda: True)
-    monkeypatch.setattr(automation, "get_auth_cookies", lambda: {"_d": "a", "UID": "b", "vc3": "c"})
     monkeypatch.setattr(automation, "default_term", lambda: (2026, 1))
     monkeypatch.setattr(
         automation,
@@ -27,9 +33,10 @@ def test_automation_uses_core_default_term(monkeypatch, tmp_path):
         or True,
     )
 
-    args = Namespace(uid="123456", year=None, term=None, video_type=None, debug=False)
+    args = Namespace(uid=None, year=None, term=None, video_type=None, debug=False)
     assert automation.main(args=args, config_file=str(tmp_path / "automation_config.ini")) is True
-    assert captured["scan"][1:3] == (2026, 1)
+    assert captured["scan"][:3] == ("123456", 2026, 1)
+    assert captured["download"][0]["DEFAULT"]["user_id"] == "123456"
 
 
 def test_automation_preserves_disabled_courses_during_update(monkeypatch, tmp_path):
@@ -43,8 +50,13 @@ def test_automation_preserves_disabled_courses_during_update(monkeypatch, tmp_pa
     safe_write_config(existing, str(config_file))
     captured = {}
     monkeypatch.setattr(automation, "check_update", lambda: True)
-    monkeypatch.setattr(automation, "get_auth_cookies", lambda: {"_d": "a", "UID": "b", "vc3": "c"})
-    monkeypatch.setattr(automation, "scan_term_courses", lambda *args, **kwargs: {101: {"courseCode": "NEW", "courseName": "新名称", "id": 10}})
+    monkeypatch.setattr(automation, "get_auth_cookies", lambda: {"_d": "a", "UID": "654321", "vc3": "c"})
+
+    def scan(user_id, *args, **kwargs):
+        captured["uid"] = user_id
+        return {101: {"courseCode": "NEW", "courseName": "新名称", "id": 10}}
+
+    monkeypatch.setattr(automation, "scan_term_courses", scan)
     monkeypatch.setattr(
         automation,
         "download_courses",
@@ -53,5 +65,8 @@ def test_automation_preserves_disabled_courses_during_update(monkeypatch, tmp_pa
 
     args = Namespace(uid=None, year=None, term=None, video_type=None, debug=False)
     assert automation.main(args=args, config_file=str(config_file)) is True
+    assert captured["uid"] == "654321"
     assert captured["config"]["101"]["download"] == "no"
-    assert safe_read_config(str(config_file))["101"]["download"] == "no"
+    persisted = safe_read_config(str(config_file))
+    assert persisted["101"]["download"] == "no"
+    assert persisted["DEFAULT"]["user_id"] == "654321"

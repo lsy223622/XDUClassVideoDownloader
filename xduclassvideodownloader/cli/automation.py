@@ -53,7 +53,7 @@ def parse_automation_arguments() -> Namespace:
         argparse.Namespace: 包含所有命令行参数的对象
     """
     parser = ArgumentParser(description="西安电子科技大学录直播平台课程视频自动化批量下载工具")
-    parser.add_argument("-u", "--uid", default=None, help="用户的 UID（用户 ID）")
+    parser.add_argument("-u", "--uid", default=None, help="指定用户 ID，默认使用登录 UID")
     parser.add_argument("-y", "--year", type=int, default=None, help="学年，例如 2023 表示 2023-2024 学年")
     parser.add_argument(
         "-t",
@@ -106,24 +106,15 @@ def main(args: Optional[Namespace] = None, config_file: Optional[str] = None) ->
         default_year, default_term_id = default_term()
         target_file = str(config_file or AUTOMATION_CONFIG_FILE)
         target_path = Path(target_file)
-
-        if target_path.exists():
-            config = safe_read_config(target_file)
-            user_id = args.uid or config["DEFAULT"].get("user_id", "")
-        else:
-            user_id = args.uid or input("请输入用户ID：").strip()
+        config = safe_read_config(target_file) if target_path.exists() else None
+        user_id = args.uid or auth_cookies["UID"].strip()
 
         term_year = args.year or default_year
         term_id = args.term or default_term_id
         courses = scan_term_courses(user_id, term_year, term_id, auth_cookies=auth_cookies)
 
-        if not target_path.exists():
-            scan_args = Namespace(
-                uid=user_id,
-                year=args.year,
-                term=args.term,
-                video_type=args.video_type,
-            )
+        scan_args = Namespace(uid=user_id, year=args.year, term=args.term, video_type=args.video_type)
+        if config is None:
             success = create_initial_config(
                 scan_args,
                 default_year,
@@ -135,7 +126,7 @@ def main(args: Optional[Namespace] = None, config_file: Optional[str] = None) ->
                 return False
         else:
             success = update_existing_config(
-                args,
+                scan_args,
                 default_year,
                 default_term_id,
                 config,

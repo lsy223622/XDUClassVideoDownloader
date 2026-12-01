@@ -367,7 +367,7 @@ def automation_config() -> ResponseReturnValue:
         if request.method == "POST":
             payload = _request_json(require_body=True)
             _save_automation_courses(
-                AUTOMATION_CONFIG_FILE, str(payload.get("uid", "")).strip(),
+                AUTOMATION_CONFIG_FILE,
                 int(payload["year"]), int(payload["term"]), str(payload["video_type"]), payload["courses"],
             )
             return _json_ok()
@@ -385,7 +385,7 @@ def scan_download_courses() -> ResponseReturnValue:
     try:
         payload = _request_json(require_body=True)
         courses = _scan_automation_courses(
-            str(payload.get("uid", "")).strip(), int(payload["year"]), int(payload["term"]),
+            int(payload["year"]), int(payload["term"]),
             str(payload.get("video_type", "both")),
         )
         return _json_ok(courses=courses)

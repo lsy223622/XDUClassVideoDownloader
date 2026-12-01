@@ -22,7 +22,6 @@ const state = {
   qrTimer: null,
   initialSetupRequired: false,
   qrJobId: null,
-  batchUidTouched: false,
   webuiPasswordEnabled: false,
   webuiPasswordChangeAllowed: true,
   viewerControlsReady: false,
@@ -160,7 +159,7 @@ function downloadNotice(message = "", error = false) {
 }
 
 function batchParameters() {
-  return {uid: $("batchUid").value.trim(), year: $("batchYear").value,
+  return {year: $("batchYear").value,
     term: $("batchTerm").value, video_type: $("batchVideoType").value};
 }
 
@@ -199,13 +198,13 @@ async function loadAutomation() {
     const data = await apiJson("/api/automation/config");
     const defaults = data.defaults;
     for (const [field, value] of Object.entries({
-      batchUid: defaults.user_id, batchYear: defaults.term_year,
+      batchYear: defaults.term_year,
       batchTerm: defaults.term_id, batchVideoType: defaults.video_type,
     })) {
-      if (value && (field !== "batchUid" || !state.batchUidTouched)) $(field).value = value;
+      if (value) $(field).value = value;
     }
     state.scannedTerm = {
-      uid: defaults.user_id || $("batchUid").value, year: defaults.term_year, term: defaults.term_id,
+      year: defaults.term_year, term: defaults.term_id,
     };
     renderCourses(data.courses);
     downloadNotice();
@@ -1171,9 +1170,6 @@ async function loadAuth() {
     setCredentialField("cookieD", Boolean(data.cookies?._d_configured));
     setCredentialField("cookieUid", Boolean(data.cookies?.UID_configured));
     setCredentialField("cookieVc3", Boolean(data.cookies?.vc3_configured));
-    if (data.uid && (!state.batchUidTouched || !$("batchUid").value.trim())) {
-      $("batchUid").value = data.uid;
-    }
     updateAuthBlocks();
     updateInitialSetupGuide();
     if (!data.auth_ready) switchPage("settings");
@@ -1479,9 +1475,8 @@ function switchDownloadMode(batch) {
 
 on("batchMode", "click", () => switchDownloadMode(true));
 on("liveMode", "click", () => switchDownloadMode(false));
-on("reloadAutomation", "click", () => { state.batchUidTouched = false; loadAutomation(); });
+on("reloadAutomation", "click", loadAutomation);
 on("scanCourses", "submit", scanCourses);
-on("batchUid", "input", () => { state.batchUidTouched = true; });
 on("singleDownload", "submit", event => {
   event.preventDefault();
   startDownload({

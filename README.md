@@ -54,14 +54,13 @@
 
   > `liveId` 是课程直播的唯一标识，可以在课程直播页面的 URL 中找到。例如：`http://newes.chaoxing.com/xidianpj/live/viewNewCourseLive1?isStudent=1&liveId=12345678` 中的 `12345678`。
 
-- **`Automation.py`**：强大的自动化脚本，通过您的超星 `UID` 来自动发现并下载当前学期的所有课程。
-  > 您的超星 `UID` 可以通过访问 `https://i.mooc.chaoxing.com/settings/info` 在页面中的 `id` 字段找到。
+- **`Automation.py`**：使用登录账号的超星 `UID` 自动发现并下载当前学期的课程。
 
 - **`WebUI.py`**：功能完整、操作方便的图形化 WebUI，整合单课程下载、批量下载、登录配置和本地视频查看功能，推荐优先使用。
 
 ## **核心功能**
 
-- **全自动批量下载**：运行 `Automation.py`，只有第一次需要输入一次 `UID` 和超星平台的鉴权 cookies，即可自动下载该学期所有已订阅的课程。
+- **全自动批量下载**：运行 `Automation.py`，登录后即可自动扫描并下载该学期的课程。
 - **支持多种登录方式**：支持“统一身份认证登录（推荐，自动解决滑块验证码）”、“超星账号密码登录”、“学在西电 App 扫码登录”或“手动输入 Cookies”。详见 `AUTHENTICATION.md`。
 - **智能化配置文件**：首次运行 `Automation.py` 会生成 `automation_config.ini` 文件，列出您的所有课程。您可以自由编辑此文件，决定哪些课程需要下载。
 - **新课程自动发现**：自动化脚本能自动检测到您课表中的新课程，并将其添加到配置文件中，提醒您进行确认。
@@ -168,7 +167,7 @@ WebUI 包含以下页面：
   1. 在 Windows 上双击 `automation.bat`，或在其他系统上运行 `python Automation.py`。
   2. **首次运行**:
      - 程序会先进行认证（可选统一身份认证登录、超星账号密码登录、学在西电 App 扫码登录或手动 Cookies）。
-     - 随后提示输入超星 `UID`，并扫描当前学期课程，生成一个 `automation_config.ini` 文件。
+     - 程序使用登录信息中的超星 `UID` 扫描当前学期课程，生成 `automation_config.ini` 文件。
      - 您可以打开 `automation_config.ini`，将不希望下载的课程对应的 `download` 字段从 `yes` 改为 `no`。
      - 配置文件中的 `video_type` 字段控制全局视频类型（`both`/`ppt`/`teacher`），默认为 `both`。
      - 保存配置文件后，回到程序窗口按回车键，即可开始下载。
@@ -252,7 +251,7 @@ XDUClassVideoDownloader.exe 1234567890 --skip-weeks "1,3,5,7-9"
 python Automation.py [-u UID] [-y YEAR] [-t TERM] [--video-type {both,ppt,teacher}] [--debug]
 ```
 
-- `-u UID` (可选): 您的超星 `UID`。
+- `-u UID` (可选): 指定超星 `UID`，默认使用登录账号的 `UID`。
 - `-y YEAR` (可选): 指定学年（如 `2025`）。默认为当前学年。
 - `-t TERM` (可选): 指定学期（`1` 代表上半学期，`2` 代表下半学期）。默认为当前学期。
 - `--video-type` (可选): 选择要下载的视频类型:

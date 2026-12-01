@@ -4,19 +4,10 @@ import configparser
 from pathlib import Path
 from typing import Any, Dict, Iterable, Mapping
 
-from ..core import (
-    clear_runtime_auth_cache,
-    has_valid_auth_cookies,
-    login_to_chaoxing,
-    login_to_chaoxing_via_ids,
-    set_runtime_auth_cookies,
-)
+from ..core import clear_runtime_auth_cache, has_valid_auth_cookies
 from ..core.config import AUTH_CONFIG_FILE, REQUIRED_AUTH_COOKIES, CaseSensitiveConfigParser, safe_read_config, safe_write_config
-from ..core.platform import FID
-from ..core.utils import setup_logging
 
 
-logger = setup_logging("webui")
 AUTH_METHOD_CHOICES = {"ids", "chaoxing", "chaoxing_qr", "cookies"}
 
 
@@ -41,32 +32,6 @@ def has_usable_auth(config: configparser.ConfigParser, auth_method: str) -> bool
     return False
 
 
-def auth_uid(config: configparser.ConfigParser, auth_method: str) -> str:
-    if "AUTH" in config and str(config["AUTH"].get("UID", "")).strip():
-        return str(config["AUTH"].get("UID", "")).strip()
-
-    if auth_method not in {"ids", "chaoxing"} or not has_usable_auth(config, auth_method):
-        return ""
-    try:
-        if auth_method == "ids":
-            cookies = login_to_chaoxing_via_ids(
-                str(config["IDS_CREDENTIALS"].get("username", "")),
-                str(config["IDS_CREDENTIALS"].get("password", "")),
-            )
-        else:
-            cookies = login_to_chaoxing(
-                str(config["CHAOXING_CREDENTIALS"].get("username", "")),
-                str(config["CHAOXING_CREDENTIALS"].get("password", "")),
-            )
-        if has_valid_auth_cookies(cookies):
-            cookies["fid"] = FID
-            set_runtime_auth_cookies(cookies)
-        return str(cookies.get("UID", "")).strip()
-    except Exception as exc:
-        logger.debug("自动获取登录 UID 失败: %s", exc)
-        return ""
-
-
 def auth_config_payload() -> Dict[str, Any]:
     config = safe_read_config(AUTH_CONFIG_FILE) if auth_config_exists() else CaseSensitiveConfigParser()
     settings = config["SETTINGS"] if "SETTINGS" in config else {}
@@ -80,7 +45,6 @@ def auth_config_payload() -> Dict[str, Any]:
         "exists": auth_exists,
         "auth_method": auth_method,
         "auth_ready": auth_ready,
-        "uid": auth_uid(config, auth_method),
         "save_auth_info": str(settings.get("save_auth_info", "true")).lower() == "true"
         if hasattr(settings, "get")
         else True,
@@ -176,7 +140,6 @@ __all__ = [
     "AUTH_METHOD_CHOICES",
     "auth_config_exists",
     "auth_config_payload",
-    "auth_uid",
     "has_usable_auth",
     "save_auth_payload",
     "section_has_values",

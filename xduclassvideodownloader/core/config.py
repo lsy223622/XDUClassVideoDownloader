@@ -182,7 +182,7 @@ def create_initial_config(
     """Create automation configuration from already-scanned course data."""
 
     try:
-        user_id = args.uid or input("请输入用户ID：").strip()
+        user_id = args.uid
         if not validate_user_id(user_id):
             print("用户ID格式无效")
             return False

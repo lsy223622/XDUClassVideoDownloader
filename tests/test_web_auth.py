@@ -15,11 +15,6 @@ def test_auth_status_never_returns_password(monkeypatch, tmp_path):
     config_module.safe_write_config(config, str(auth_file))
     monkeypatch.setattr(access, "AUTH_CONFIG_FILE", str(auth_file))
     monkeypatch.setattr(web_auth, "AUTH_CONFIG_FILE", str(auth_file))
-    monkeypatch.setattr(
-        web_auth,
-        "login_to_chaoxing_via_ids",
-        lambda *args: (_ for _ in ()).throw(RuntimeError("network disabled in test")),
-    )
 
     response = app_module.create_app({"TESTING": True}).test_client().get("/api/settings/auth")
 

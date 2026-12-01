@@ -681,7 +681,6 @@ button:disabled {
 .download-form, .download-jobs { display: grid; gap: 12px; min-width: 0; }
 .download-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .download-submit select { display: block; }
-.download-term { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, .95fr); }
 .download-form .form-grid { margin-bottom: 0; }
 .download-toolbar > .primary-btn { margin-left: auto; }
 .mode-switch button[aria-pressed="true"] { background: var(--surface-accent-strong); color: var(--accent-soft-text); }
@@ -1377,8 +1376,6 @@ input[type="range"]::-moz-range-thumb {
 
   .form-grid:not(.download-term),
   .form-grid.compact { grid-template-columns: minmax(0, 1fr); }
-  .download-term { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .download-term > :first-child { grid-column: 1 / -1; }
   .player-buttons { flex-wrap: wrap; }
   .player-panel:has(.video-grid:empty) { min-height: 168px; }
 }
