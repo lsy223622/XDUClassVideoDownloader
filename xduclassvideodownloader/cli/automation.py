@@ -111,6 +111,7 @@ def main(args: Optional[Namespace] = None, config_file: Optional[str] = None) ->
 
         term_year = args.year or default_year
         term_id = args.term or default_term_id
+        print("正在扫描课程列表…", flush=True)
         courses = scan_term_courses(user_id, term_year, term_id, auth_cookies=auth_cookies)
 
         scan_args = Namespace(uid=user_id, year=args.year, term=args.term, video_type=args.video_type)
@@ -124,6 +125,7 @@ def main(args: Optional[Namespace] = None, config_file: Optional[str] = None) ->
             )
             if not success:
                 return False
+            input(f"请编辑 {target_file}，将不需要下载的课程设为 download = no。保存后按回车开始下载。")
         else:
             success = update_existing_config(
                 scan_args,
