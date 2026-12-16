@@ -1,5 +1,6 @@
 """WebUI app-factory and access-policy contracts."""
 
+import os
 import subprocess
 import sys
 from importlib import import_module
@@ -10,6 +11,7 @@ def test_web_package_help_starts_without_runtime_warning():
     result = subprocess.run(
         [sys.executable, "-W", "error::RuntimeWarning", "-m", "xduclassvideodownloader.web", "--help"],
         cwd=Path(__file__).resolve().parents[1],
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         stdout=subprocess.PIPE,
         check=True,
         timeout=30,
