@@ -120,6 +120,7 @@ def _parse_args() -> Namespace:
     parser = ArgumentParser(description="启动 XDUClassVideoDownloader WebUI")
     parser.add_argument("--host", default=None, help=f"监听地址，默认读取 auth.ini 的 WEBUI.{WEBUI_BIND_HOST_KEY}，未设置则为 {DEFAULT_WEBUI_HOST}")
     parser.add_argument("--port", type=int, default=DEFAULT_WEBUI_PORT, help=f"起始端口，默认 {DEFAULT_WEBUI_PORT}")
+    parser.add_argument("--strict-port", action="store_true", help="指定端口不可用时退出")
     parser.add_argument("--no-browser", action="store_true", help="启动后不要自动打开浏览器")
     args = parser.parse_args()
     if args.host is None:
@@ -151,9 +152,14 @@ def _is_port_available(host: str, port: int) -> bool:
             return True
     return False
 
-def _find_available_port(host: str, start_port: int) -> int:
+def _find_available_port(host: str, start_port: int, *, strict_port: bool = False) -> int:
     if not 1 <= start_port <= 65535:
         raise ValueError("端口必须在 1 到 65535 之间")
+
+    if strict_port:
+        if not _is_port_available(host, start_port):
+            raise RuntimeError(f"端口 {start_port} 不可用")
+        return start_port
 
     last_port = min(65535, start_port + PORT_SCAN_LIMIT)
     for port in range(start_port, last_port + 1):
@@ -569,8 +575,8 @@ def qr_image(job_id: str) -> ResponseReturnValue:
     return send_file(job.image_path, mimetype="image/png")
 
 
-def run(host: Optional[str] = None, port: int = DEFAULT_WEBUI_PORT, open_browser: bool = True) -> None:
-    """Start the WebUI server with the legacy port-selection behavior."""
+def run(host: Optional[str] = None, port: int = DEFAULT_WEBUI_PORT, open_browser: bool = True, *, strict_port: bool = False) -> None:
+    """Start the WebUI server."""
 
     host = host or _configured_webui_host()
     _configure_access_logging()
@@ -579,7 +585,7 @@ def run(host: Optional[str] = None, port: int = DEFAULT_WEBUI_PORT, open_browser
         sys.exit(1)
 
     try:
-        port = _find_available_port(host, port)
+        port = _find_available_port(host, port, strict_port=strict_port)
     except Exception as exc:
         print(f"WebUI 启动失败: {exc}")
         pause_before_exit_if_frozen()
@@ -596,7 +602,7 @@ def main() -> None:
     """Compatibility entry point for the original WebUI script."""
 
     args = _parse_args()
-    run(args.host, args.port, not args.no_browser)
+    run(args.host, args.port, not args.no_browser, strict_port=args.strict_port)
 
 
 if __name__ == "__main__":

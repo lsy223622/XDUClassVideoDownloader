@@ -61,11 +61,12 @@ http://127.0.0.1:5050/
 ### 启动参数
 
 ```shell
-python WebUI.py [--host HOST] [--port PORT] [--no-browser]
+python WebUI.py [--host HOST] [--port PORT] [--strict-port] [--no-browser]
 ```
 
 - `--host HOST`：监听地址。默认读取 `auth.ini` 中的 `WEBUI.bind_host`；如果未配置，则使用 `127.0.0.1`。
 - `--port PORT`：起始端口，默认 `5050`。
+- `--strict-port`：指定端口不可用时退出，默认仍会尝试后续端口。
 - `--no-browser`：启动后不自动打开浏览器。
 
 示例：

@@ -199,11 +199,12 @@ docker compose up -d --build
 
 ```shell
 # 用法
-python WebUI.py [--host HOST] [--port PORT] [--no-browser]
+python WebUI.py [--host HOST] [--port PORT] [--strict-port] [--no-browser]
 ```
 
 - `--host HOST` (可选): 指定 WebUI 监听地址。默认读取 `auth.ini` 中的 `WEBUI.bind_host`；未配置时使用 `127.0.0.1`。
 - `--port PORT` (可选): 指定起始端口，默认为 `5050`。如果端口被占用，程序会自动尝试后续端口。
+- `--strict-port`：指定端口不可用时退出，默认仍会尝试后续端口。
 - `--no-browser` (可选): 启动后不自动打开浏览器，适合远程或局域网访问。
 
 **示例:**

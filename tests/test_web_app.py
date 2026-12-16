@@ -29,3 +29,14 @@ def test_disallowed_client_is_403(monkeypatch, tmp_path):
     )
 
     assert response.status_code == 403
+
+
+def test_webui_port_selection(monkeypatch):
+    import pytest
+
+    module = import_module("xduclassvideodownloader.web.app")
+    monkeypatch.setattr(module, "_is_port_available", lambda host, port: port == 5051)
+    assert module._find_available_port("0.0.0.0", 5050) == 5051
+    assert module._find_available_port("0.0.0.0", 5051, strict_port=True) == 5051
+    with pytest.raises(RuntimeError, match="5050"):
+        module._find_available_port("0.0.0.0", 5050, strict_port=True)
