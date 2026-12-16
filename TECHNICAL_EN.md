@@ -55,6 +55,9 @@ The following structure omits virtual environments, PyInstaller output, and runt
 ├─ WEBUI.md                    WebUI page-operation guide
 ├─ LOGGING.md                  Log-level and log-file guide
 ├─ requirements.txt            Python dependency list
+├─ Dockerfile                  Container image build definition (WebUI deployment)
+├─ docker-compose.yml          Container orchestration: host networking and volume persistence
+├─ .dockerignore               Build-context exclusion list
 ├─ *.bat                       Windows source-build launch helpers
 └─ *.spec                      Local PyInstaller build specifications, when present
 ```
@@ -89,6 +92,10 @@ Batch downloading itself iterates through enabled courses sequentially rather th
 `WebUI.py` starts a local Flask service, listening on `127.0.0.1:5050` by default. If the starting port is occupied, it searches following ports for an available one. Startup options can also override the bind address, starting port, and automatic browser opening. Static pages are served directly from the packaged resource path `xduclassvideodownloader/web/static/`; there is no Node.js, bundler, or extra frontend runtime.
 
 The WebUI passes single-course requests to `core.download_course(CourseDownloadOptions(...))` and batch requests to `core.download_courses(...)`. This keeps CLI and browser behavior consistent for authentication, filenames, download strategy, and output directories.
+
+### Docker deployment entry point
+
+The `Dockerfile` is based on `python:3.12-slim` with FFmpeg bundled, and starts the WebUI via `python -m xduclassvideodownloader.web.app` listening on `0.0.0.0:5050`. The container working directory is `/data`, where `auth.ini`, `automation_config.ini`, logs, and downloaded course directories are written; the named volume `xdu-data` in `docker-compose.yml` persists them. The container uses host networking so that proxy settings injected by the Docker daemon into the host remain reachable inside the container; the process runs as a non-root user.
 
 ## Core Download Pipeline
 
