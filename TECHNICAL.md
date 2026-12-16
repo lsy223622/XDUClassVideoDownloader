@@ -103,7 +103,7 @@ WebUI 将单课程请求转发给 `core.download_course(CourseDownloadOptions(..
 
 ### Docker 部署入口
 
-`Dockerfile` 基于 `python:3.12-slim` 并内置 FFmpeg，以 `python -m xduclassvideodownloader.web.app` 启动 WebUI，监听 `0.0.0.0:5050`。容器工作目录为 `/data`，`auth.ini`、`automation_config.ini`、日志和下载的课程目录都写入该目录。Compose 将 `./data` 挂载到 `/data`，默认仅发布到 `127.0.0.1:5050`。进程以 UID 1000 运行，通过 `--strict-port` 固定端口。
+`Dockerfile` 基于 `python:3.12-slim` 并内置 FFmpeg，以 `python -m xduclassvideodownloader.web` 启动 WebUI，监听 `0.0.0.0:5050`。容器工作目录为 `/data`，`auth.ini`、`automation_config.ini`、日志和下载的课程目录都写入该目录。Compose 将 `./data` 挂载到 `/data`，默认仅发布到 `127.0.0.1:5050`。进程以 UID 1000 运行，通过 `--strict-port` 固定端口。
 
 ## 核心下载链路
 

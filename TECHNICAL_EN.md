@@ -95,7 +95,7 @@ The WebUI passes single-course requests to `core.download_course(CourseDownloadO
 
 ### Docker deployment entry point
 
-The `Dockerfile` is based on `python:3.12-slim` with FFmpeg bundled, and starts the WebUI via `python -m xduclassvideodownloader.web.app` listening on `0.0.0.0:5050`. The container working directory is `/data`, where `auth.ini`, `automation_config.ini`, logs, and downloaded course directories are written. Compose mounts `./data` at `/data` and publishes the service on `127.0.0.1:5050` by default. The process runs as UID 1000 with `--strict-port`.
+The `Dockerfile` is based on `python:3.12-slim` with FFmpeg bundled, and starts the WebUI via `python -m xduclassvideodownloader.web` listening on `0.0.0.0:5050`. The container working directory is `/data`, where `auth.ini`, `automation_config.ini`, logs, and downloaded course directories are written. Compose mounts `./data` at `/data` and publishes the service on `127.0.0.1:5050` by default. The process runs as UID 1000 with `--strict-port`.
 
 ## Core Download Pipeline
 

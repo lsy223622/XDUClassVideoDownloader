@@ -26,4 +26,4 @@ WORKDIR /data
 
 EXPOSE 5050
 
-CMD ["python", "-m", "xduclassvideodownloader.web.app", "--host", "0.0.0.0", "--port", "5050", "--strict-port", "--no-browser"]
+CMD ["python", "-m", "xduclassvideodownloader.web", "--host", "0.0.0.0", "--port", "5050", "--strict-port", "--no-browser"]

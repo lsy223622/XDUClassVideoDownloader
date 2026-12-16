@@ -1,6 +1,20 @@
 """WebUI app-factory and access-policy contracts."""
 
+import subprocess
+import sys
 from importlib import import_module
+from pathlib import Path
+
+
+def test_web_package_help_starts_without_runtime_warning():
+    result = subprocess.run(
+        [sys.executable, "-W", "error::RuntimeWarning", "-m", "xduclassvideodownloader.web", "--help"],
+        cwd=Path(__file__).resolve().parents[1],
+        stdout=subprocess.PIPE,
+        check=True,
+        timeout=30,
+    )
+    assert b"--strict-port" in result.stdout
 
 
 def test_create_app_serves_index(monkeypatch, tmp_path):
