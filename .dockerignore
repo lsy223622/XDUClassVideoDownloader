@@ -23,3 +23,6 @@ WEBUI.md
 AUTHENTICATION.md
 LOGGING.md
 LICENSE
+state/
+data/
+*.egg-info/

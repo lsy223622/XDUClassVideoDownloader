@@ -2,12 +2,8 @@ services:
   webui:
     build: .
     image: xdu-class-video-downloader
-    container_name: xdu-class-video-downloader
-    # host 网络：Docker daemon 注入的代理(127.0.0.1:7890)在容器内直接可达
-    network_mode: host
+    ports:
+      - "127.0.0.1:5050:5050"
     volumes:
-      - xdu-data:/data
+      - ./data:/data
     restart: unless-stopped
-
-volumes:
-  xdu-data:

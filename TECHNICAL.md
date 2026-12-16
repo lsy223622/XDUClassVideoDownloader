@@ -64,7 +64,7 @@ XDUClassVideoDownloader 是一个在本机运行的课程录直播下载工具�
 ├─ LOGGING.md                  日志级别与文件说明
 ├─ requirements.txt            Python 依赖清单
 ├─ Dockerfile                  容器镜像构建描述（WebUI 部署）
-├─ docker-compose.yml          容器编排：host 网络与数据卷持久化
+├─ docker-compose.yml          容器编排：端口映射与目录挂载
 ├─ .dockerignore               构建上下文排除清单
 ├─ *.bat                       Windows 源码版启动快捷脚本
 └─ *.spec                      本地 PyInstaller 打包描述文件（如存在）
@@ -103,7 +103,7 @@ WebUI 将单课程请求转发给 `core.download_course(CourseDownloadOptions(..
 
 ### Docker 部署入口
 
-`Dockerfile` 基于 `python:3.12-slim` 并内置 FFmpeg，以 `python -m xduclassvideodownloader.web.app` 启动 WebUI，监听 `0.0.0.0:5050`。容器工作目录为 `/data`，`auth.ini`、`automation_config.ini`、日志和下载的课程目录都写入该目录，由 `docker-compose.yml` 中的命名卷 `xdu-data` 持久化。容器采用 host 网络模式，使 Docker daemon 注入的宿主机代理配置在容器内直接可用；进程以非 root 用户运行。
+`Dockerfile` 基于 `python:3.12-slim` 并内置 FFmpeg，以 `python -m xduclassvideodownloader.web.app` 启动 WebUI，监听 `0.0.0.0:5050`。容器工作目录为 `/data`，`auth.ini`、`automation_config.ini`、日志和下载的课程目录都写入该目录。Compose 将 `./data` 挂载到 `/data`，默认仅发布到 `127.0.0.1:5050`。进程以 UID 1000 运行，通过 `--strict-port` 固定端口。
 
 ## 核心下载链路
 

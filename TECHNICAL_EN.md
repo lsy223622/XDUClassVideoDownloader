@@ -56,7 +56,7 @@ The following structure omits virtual environments, PyInstaller output, and runt
 ├─ LOGGING.md                  Log-level and log-file guide
 ├─ requirements.txt            Python dependency list
 ├─ Dockerfile                  Container image build definition (WebUI deployment)
-├─ docker-compose.yml          Container orchestration: host networking and volume persistence
+├─ docker-compose.yml          Container orchestration: port mapping and bind mount
 ├─ .dockerignore               Build-context exclusion list
 ├─ *.bat                       Windows source-build launch helpers
 └─ *.spec                      Local PyInstaller build specifications, when present
@@ -95,7 +95,7 @@ The WebUI passes single-course requests to `core.download_course(CourseDownloadO
 
 ### Docker deployment entry point
 
-The `Dockerfile` is based on `python:3.12-slim` with FFmpeg bundled, and starts the WebUI via `python -m xduclassvideodownloader.web.app` listening on `0.0.0.0:5050`. The container working directory is `/data`, where `auth.ini`, `automation_config.ini`, logs, and downloaded course directories are written; the named volume `xdu-data` in `docker-compose.yml` persists them. The container uses host networking so that proxy settings injected by the Docker daemon into the host remain reachable inside the container; the process runs as a non-root user.
+The `Dockerfile` is based on `python:3.12-slim` with FFmpeg bundled, and starts the WebUI via `python -m xduclassvideodownloader.web.app` listening on `0.0.0.0:5050`. The container working directory is `/data`, where `auth.ini`, `automation_config.ini`, logs, and downloaded course directories are written. Compose mounts `./data` at `/data` and publishes the service on `127.0.0.1:5050` by default. The process runs as UID 1000 with `--strict-port`.
 
 ## Core Download Pipeline
 
