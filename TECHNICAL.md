@@ -15,7 +15,7 @@ XDUClassVideoDownloader 是一个在本机运行的课程录直播下载工具�
 ```text
 用户输入 / 浏览器请求
         │
-        ├─ 根目录兼容启动器 ────────┐
+        ├─ 根目录启动器 ────────┐
         ├─ xduclassvideodownloader.cli ─┼─ Core public facade
         └─ xduclassvideodownloader.web ┘          │
                                                   ▼
@@ -27,7 +27,7 @@ XDUClassVideoDownloader 是一个在本机运行的课程录直播下载工具�
                          课程目录、logs/、CSV、INI 配置与本地媒体库
 ```
 
-根目录的 `XDUClassVideoDownloader.py`、`Automation.py`、`WebUI.py` 继续保留原有调用方式，但只负责设置运行目录和转发到包内实现。`api.py`、`config.py`、`downloader.py`、`utils.py`、`validator.py` 也只是 5.x 兼容 shim。入口层负责收集参数和呈现结果，Core 负责业务处理，Web 层负责 HTTP 生命周期和展示，因此新增入口或调整 WebUI 时应优先复用 Core facade，而不要复制认证、课程扫描或下载逻辑。
+根目录的 `XDUClassVideoDownloader.py`、`Automation.py`、`WebUI.py` 继续保留原有调用方式，但只负责设置运行目录和转发到包内实现。入口层负责收集参数和呈现结果，Core 负责业务处理，Web 层负责 HTTP 生命周期和展示，因此新增入口或调整 WebUI 时应优先复用 Core facade，而不要复制认证、课程扫描或下载逻辑。
 
 ## 项目结构
 
@@ -35,12 +35,9 @@ XDUClassVideoDownloader 是一个在本机运行的课程录直播下载工具�
 
 ```text
 .
-├─ XDUClassVideoDownloader.py  兼容单课程启动器
-├─ Automation.py               兼容批量自动化启动器
-├─ WebUI.py                    兼容 WebUI 启动器
-├─ api.py / config.py          5.x 兼容 shim
-├─ downloader.py               5.x 兼容 shim
-├─ utils.py / validator.py     5.x 兼容 shim
+├─ XDUClassVideoDownloader.py  单课程启动器
+├─ Automation.py               批量自动化启动器
+├─ WebUI.py                    WebUI 启动器
 ├─ xduclassvideodownloader/
 │  ├─ core/
 │  │  ├─ services.py / courses.py / models.py
@@ -67,7 +64,7 @@ XDUClassVideoDownloader 是一个在本机运行的课程录直播下载工具�
 ├─ docker-compose.yml          容器编排：端口映射与目录挂载
 ├─ .dockerignore               构建上下文排除清单
 ├─ *.bat                       Windows 源码版启动快捷脚本
-└─ *.spec                      本地 PyInstaller 打包描述文件（如存在）
+└─ *.spec                      本地 PyInstaller 打包描述文件
 ```
 
 | 文件或目录 | 职责 | 主要依赖关系 |
@@ -79,7 +76,6 @@ XDUClassVideoDownloader 是一个在本机运行的课程录直播下载工具�
 | `web/access.py` / `web/auth.py` | 客户端 allowlist、WebUI 密码、认证设置 payload 与二维码任务生命周期。 | 不直接修改 Core 认证缓存；认证协议由 Core auth/session 负责。 |
 | `web/downloads.py` / `web/settings.py` | 下载队列、逐节状态、课程扫描和配置路由所需的 Web 辅助逻辑。 | 批量/单课操作统一调用 Core facade。 |
 | `web/library.py` / `web/static/` | 本地媒体库索引、路径安全和无构建链静态单页界面。 | 通过 `fetch` 调用 JSON API，通过 `EventSource` 接收下载输出。 |
-| 根目录 shim | 保留旧导入和 `python *.py` 工作流。 | 新代码不得反向依赖这些 shim。 |
 
 ## 三个运行入口
 
@@ -103,7 +99,7 @@ WebUI 将单课程请求转发给 `core.download_course(CourseDownloadOptions(..
 
 ### Docker 部署入口
 
-`Dockerfile` 基于 `python:3.12-slim` 并内置 FFmpeg，以 `python -m xduclassvideodownloader.web` 启动 WebUI，监听 `0.0.0.0:5050`。容器工作目录为 `/data`，`auth.ini`、`automation_config.ini`、日志和下载的课程目录都写入该目录。Compose 将 `./data` 挂载到 `/data`，默认仅发布到 `127.0.0.1:5050`。进程以 UID 1000 运行，通过 `--strict-port` 固定端口。
+`Dockerfile` 基于 `python:3.15-alpine`，在独立构建阶段运行 `scripts/build-ffmpeg.sh`，仅将编译出的 FFmpeg 复制到运行镜像，以 `python -m xduclassvideodownloader.web` 启动 WebUI，监听 `0.0.0.0:5050`。容器工作目录为 `/data`，`auth.ini`、`automation_config.ini`、日志和下载的课程目录都写入该目录。Compose 将 `./data` 挂载到 `/data`，默认仅发布到 `127.0.0.1:5050`。进程以 UID 1000 运行，通过 `--strict-port` 固定端口。
 
 ## 核心下载链路
 
@@ -266,7 +262,7 @@ WebUI 访问密码不会以明文新格式保存：代码使用带随机盐的 P
 
 FFmpeg 是外部二进制而非 Python 依赖。它用于旧版视频链路和视频/字幕合并；项目在源码与 PyInstaller 运行时都会通过 `get_app_path()` 定位可写的应用目录，通过 `get_bundled_app_path()` 优先定位 PyInstaller 解包资源。这样在打包为 `.exe` 后，配置、日志和下载目录仍放在可执行文件旁，而静态前端资源可从 PyInstaller 的资源目录读取。
 
-`XDUClassVideoDownloader.spec`、`Automation.spec` 与 `WebUI.spec`（本地存在时）分别描述三个入口的 PyInstaller 打包方式。WebUI 打包还会携带 `xduclassvideodownloader/web/static/`，三个入口会携带精简 FFmpeg 文件。构建目录和发行目录属于生成物，不应作为业务源码修改。
+`XDUClassVideoDownloader.spec`、`Automation.spec` 与 `WebUI.spec`分别描述三个入口的 PyInstaller 打包方式。WebUI 打包还会携带 `xduclassvideodownloader/web/static/`，三个入口会携带精简 FFmpeg 文件。构建目录和发行目录属于生成物，不应作为业务源码修改。
 
 ## 维护与扩展建议
 

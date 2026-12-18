@@ -26,7 +26,7 @@ User input / browser request
                     Course directories, logs/, CSV files, INI files, and local media library
 ```
 
-The important consequence of this layering is that entry points collect parameters and present results, while Core performs business processing. The three root scripts and the old shared module names remain compatibility shims only. When adding an entry point or changing the WebUI, use the Core facade instead of copying authentication, course-scanning, or download logic.
+The important consequence of this layering is that entry points collect parameters and present results, while Core performs business processing. When adding an entry point or changing the WebUI, use the Core facade instead of copying authentication, course-scanning, or download logic.
 
 ## Project Structure
 
@@ -34,12 +34,9 @@ The following structure omits virtual environments, PyInstaller output, and runt
 
 ```text
 .
-├─ XDUClassVideoDownloader.py  Compatibility single-course launcher
-├─ Automation.py               Compatibility batch-automation launcher
-├─ WebUI.py                    Compatibility WebUI launcher
-├─ api.py / config.py          5.x compatibility shims
-├─ downloader.py               5.x compatibility shim
-├─ utils.py / validator.py     5.x compatibility shims
+├─ XDUClassVideoDownloader.py  Single-course launcher
+├─ Automation.py               Batch-automation launcher
+├─ WebUI.py                    WebUI launcher
 ├─ xduclassvideodownloader/
 │  ├─ core/                    Business and platform core
 │  ├─ cli/                     Single-course and automation frontends
@@ -59,7 +56,7 @@ The following structure omits virtual environments, PyInstaller output, and runt
 ├─ docker-compose.yml          Container orchestration: port mapping and bind mount
 ├─ .dockerignore               Build-context exclusion list
 ├─ *.bat                       Windows source-build launch helpers
-└─ *.spec                      Local PyInstaller build specifications, when present
+└─ *.spec                      Local PyInstaller build specifications
 ```
 
 | File or directory | Responsibility | Main relationships |
@@ -71,7 +68,6 @@ The following structure omits virtual environments, PyInstaller output, and runt
 | `web/access.py` / `web/auth.py` | Client allowlists, WebUI passwords, auth-setting payloads, and QR job lifecycle. | Does not mutate Core auth cache directly; Core owns protocols and cache. |
 | `web/downloads.py` / `web/settings.py` | Download jobs, structured progress, course configuration, and selection helpers. | Single and batch actions use the Core facade. |
 | `web/library.py` / `web/static/` | Local media indexing, path safety, and the no-build single-page UI. | Calls JSON APIs through `fetch` and receives download output through `EventSource`. |
-| Root shims | Preserve old imports and `python *.py` workflows. | New code must not depend on them. |
 
 ## The Three Runtime Entry Points
 
@@ -95,7 +91,7 @@ The WebUI passes single-course requests to `core.download_course(CourseDownloadO
 
 ### Docker deployment entry point
 
-The `Dockerfile` is based on `python:3.12-slim` with FFmpeg bundled, and starts the WebUI via `python -m xduclassvideodownloader.web` listening on `0.0.0.0:5050`. The container working directory is `/data`, where `auth.ini`, `automation_config.ini`, logs, and downloaded course directories are written. Compose mounts `./data` at `/data` and publishes the service on `127.0.0.1:5050` by default. The process runs as UID 1000 with `--strict-port`.
+The `Dockerfile` is based on `python:3.15-alpine` and copies the minimal FFmpeg binary built by `scripts/build-ffmpeg.sh` from a separate build stage. It starts the WebUI via `python -m xduclassvideodownloader.web` listening on `0.0.0.0:5050`. The container working directory is `/data`, where `auth.ini`, `automation_config.ini`, logs, and downloaded course directories are written. Compose mounts `./data` at `/data` and publishes the service on `127.0.0.1:5050` by default. The process runs as UID 1000 with `--strict-port`.
 
 ## Core Download Pipeline
 
@@ -258,7 +254,7 @@ The dependencies in `requirements.txt` can be grouped by purpose:
 
 FFmpeg is an external binary rather than a Python dependency. It is used by the legacy video path and video/subtitle merging. In both source and PyInstaller runs, the project uses `get_app_path()` to locate the writable application directory and `get_bundled_app_path()` to prefer PyInstaller-extracted resources. Thus, after packaging as `.exe`, configuration, logs, and download folders remain beside the executable while static frontend assets can be read from PyInstaller's resource directory.
 
-`XDUClassVideoDownloader.spec`, `Automation.spec`, and `WebUI.spec`, when present locally, describe PyInstaller packaging for the three entry points. WebUI packaging also carries `xduclassvideodownloader/web/static/`, while the three entry points carry the compact FFmpeg file. Build and distribution directories are generated artifacts and should not be edited as business source.
+`XDUClassVideoDownloader.spec`, `Automation.spec`, and `WebUI.spec` describe PyInstaller packaging for the three entry points. WebUI packaging also carries `xduclassvideodownloader/web/static/`, while the three entry points carry the compact FFmpeg file. Build and distribution directories are generated artifacts and should not be edited as business source.
 
 ## Maintenance and Extension Guidance
 
