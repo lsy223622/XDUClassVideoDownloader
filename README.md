@@ -78,18 +78,21 @@
 
 ## **环境准备**
 
-1. **Python**: 建议使用 `Python 3.8+` 版本（作者开发时使用 3.11.7）。[从 Python 官网下载](https://www.python.org/downloads/)
-2. **依赖库**: 使用 `pip` 安装所需的库（包含 WebUI 所需的 Flask）：
+1. **Python**：推荐 Python 3.15。项目支持 Python 3.8 及以上，旧解释器可安装的部分依赖已有公开漏洞，建议使用新版 Python。
+2. **依赖**：在项目根目录使用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 按锁文件安装，并启动 WebUI。
 
    ```shell
-   pip install -r requirements.txt
+   uv sync --locked --extra web
+   uv run --no-sync python WebUI.py
    ```
 
-   开发者也可以安装包元数据和测试依赖：
+   运行其他脚本时，把 `WebUI.py` 换成对应文件名即可。使用 pip 的用户也可在项目根目录执行 `python -m pip install -r requirements.txt`，pip 会按 `pyproject.toml` 的版本范围解析依赖。
+
+   运行测试：
 
    ```shell
-   pip install -e ".[web,dev]"
-   python -m pytest -q
+   uv sync --locked --extra web --extra dev
+   uv run --no-sync python -m pytest -q
    ```
 
 3. **FFmpeg (可选)**: 如果您需要下载 2024 学年及以前的课程，或者使用上下半节视频合并功能，则需要下载 [FFmpeg](https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.7z)（这是 Windows 版本下载链接），并将 `ffmpeg` 可执行程序放在下载程序同目录下或者添加到系统环境变量 `PATH` 中。也可以在 [Releases](https://github.com/lsy223622/XDUClassVideoDownloader/releases) 页面找到专门编译的超小体积版本 `ffmpeg_min.exe`。
@@ -304,13 +307,19 @@ pacman -S --needed mingw-w64-x86_64-gcc make nasm curl tar xz
 bash scripts/build-ffmpeg.sh
 ```
 
-Windows CI 使用 Python 3.15，在独立虚拟环境中安装最新兼容依赖。将 UPX 5.3.1 加入 `PATH` 后，PyInstaller 会在打包时压缩适用的二进制文件。
+Windows CI 使用 Python 3.15 和 `uv.lock` 中的依赖。将 UPX 5.3.1 加入 `PATH` 后，PyInstaller 会在打包时压缩适用的二进制文件。
 
-在项目的 `.venv` 中运行 `python -m pip install -U -r requirements.txt pyinstaller`，双击 `build.bat` 即可依次构建三个程序。
+在项目根目录运行 `uv sync --locked --python 3.15 --extra web --group windows-build`，双击 `build.bat` 即可依次构建三个程序。
 
 脚本从 `xduclassvideodownloader/_version.py` 读取版本号。三个程序全部构建成功后，输出到 `dist/`，命名为 `XDUClassVideoDownloader_v版本号-beta.exe`、`Automation_v版本号-beta.exe` 和 `WebUI_v版本号-beta.exe`。如果本版本的任一目标文件已存在，脚本会在构建前停止，请先更新版本号。构建使用独立临时目录，保留 `dist/` 中已有程序。
 
+### 更新依赖
+
+修改 `pyproject.toml` 后运行 `uv lock`。主动升级单个依赖用 `uv lock --upgrade-package 包名`，升级全部依赖用 `uv lock --upgrade`。新版本发布满 7 天后才参与解析。检查 `uv.lock` 差异并运行测试后，一起提交依赖声明和锁文件。
+
 ### GitHub Actions
+
+依赖声明或锁文件变化、每周定时检查及发行构建前，`Audit distribution dependencies` 会检查 Python 3.15 对应的运行依赖和 Windows 打包工具。可用 `uv audit --locked` 查看包括旧版 Python 在内的完整锁文件告警。
 
 修改 `scripts/build-ffmpeg.sh` 时，**FFmpeg integration** 会使用完整版 FFmpeg 生成测试片段，再用精简版验证合并结果。本地复测时，将 `FFMPEG_BINARY` 设为精简版的绝对路径，确保 `PATH` 中有完整版 FFmpeg。
 

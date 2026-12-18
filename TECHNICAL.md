@@ -59,7 +59,9 @@ XDUClassVideoDownloader 是一个在本机运行的课程录直播下载工具�
 ├─ AUTHENTICATION.md           认证信息说明
 ├─ WEBUI.md                    WebUI 页面操作说明
 ├─ LOGGING.md                  日志级别与文件说明
-├─ requirements.txt            Python 依赖清单
+├─ pyproject.toml              项目元数据与依赖声明
+├─ uv.lock                     跨平台依赖版本与哈希
+├─ requirements.txt            pip 安装入口
 ├─ Dockerfile                  容器镜像构建描述（WebUI 部署）
 ├─ docker-compose.yml          容器编排：端口映射与目录挂载
 ├─ .dockerignore               构建上下文排除清单
@@ -249,7 +251,7 @@ WebUI 访问密码不会以明文新格式保存：代码使用带随机盐的 P
 
 ## 依赖、打包与运行期路径
 
-`requirements.txt` 中的依赖可按功能划分：
+`pyproject.toml` 中的依赖可按功能划分：
 
 | 依赖 | 用途 |
 | --- | --- |

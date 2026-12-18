@@ -51,7 +51,9 @@ The following structure omits virtual environments, PyInstaller output, and runt
 ├─ AUTHENTICATION.md           Authentication information guide
 ├─ WEBUI.md                    WebUI page-operation guide
 ├─ LOGGING.md                  Log-level and log-file guide
-├─ requirements.txt            Python dependency list
+├─ pyproject.toml              Project metadata and dependencies
+├─ uv.lock                     Cross-platform versions and hashes
+├─ requirements.txt            pip installation entry point
 ├─ Dockerfile                  Container image build definition (WebUI deployment)
 ├─ docker-compose.yml          Container orchestration: port mapping and bind mount
 ├─ .dockerignore               Build-context exclusion list
@@ -241,7 +243,7 @@ Network timeouts, connection errors, HTTP statuses, data-format problems, and fi
 
 ## Dependencies, Packaging, and Runtime Paths
 
-The dependencies in `requirements.txt` can be grouped by purpose:
+The dependencies in `pyproject.toml` can be grouped by purpose:
 
 | Dependency | Purpose |
 | --- | --- |
