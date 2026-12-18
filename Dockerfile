@@ -5,17 +5,18 @@ COPY scripts/build-ffmpeg.sh .
 RUN bash build-ffmpeg.sh
 
 FROM python:3.15-alpine AS packages
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir --no-compile --prefix=/install -r requirements.txt
-COPY pyproject.toml .
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --extra web --no-install-project
 COPY xduclassvideodownloader/ xduclassvideodownloader/
-RUN pip install --no-cache-dir --no-compile --prefix=/install --no-deps .
+RUN uv sync --locked --extra web --no-editable
 
 FROM python:3.15-alpine
 COPY --from=ffmpeg-builder /build/ffmpeg /usr/local/bin/ffmpeg
-COPY --from=packages /install/ /usr/local/
-ENV PYTHONDONTWRITEBYTECODE=1
+COPY --from=packages /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 RUN adduser -D -u 1000 appuser && mkdir /data && chown appuser:appuser /data
 USER appuser
 WORKDIR /data

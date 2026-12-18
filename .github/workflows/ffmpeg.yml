@@ -18,6 +18,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.15'
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: '0.14.0'
       - name: Prepare media tools
         run: |
           sudo apt-get update
@@ -25,5 +28,5 @@ jobs:
           bash scripts/build-ffmpeg.sh
       - name: Verify TS remux, duration and frame order
         run: |
-          python -m pip install -e ".[dev]"
-          FFMPEG_BINARY="$PWD/ffmpeg" python -m pytest -q tests/test_contiguous_merge.py::test_ts_lessons_extend_mp4_range_without_timebase_gaps
+          uv sync --locked --python 3.15 --extra dev
+          FFMPEG_BINARY="$PWD/ffmpeg" uv run --no-sync python -m pytest -q tests/test_contiguous_merge.py::test_ts_lessons_extend_mp4_range_without_timebase_gaps

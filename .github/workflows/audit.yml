@@ -1,0 +1,39 @@
+name: Audit distribution dependencies
+
+on:
+  workflow_call:
+  schedule:
+    - cron: '23 4 * * 1'
+  push:
+    branches: [main]
+    paths: [uv.lock, pyproject.toml, .github/workflows/audit.yml]
+  pull_request:
+    paths: [uv.lock, pyproject.toml, .github/workflows/audit.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: '0.14.0'
+      - name: Audit locked runtime and packaging dependencies
+        shell: bash
+        run: |
+          uv sync --locked --python 3.15 --only-group audit
+          groups=()
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            groups+=(--group windows-build)
+          fi
+          uv export --locked --extra web "${groups[@]}" --no-emit-project --no-annotate --output-file release.txt > /dev/null
+          uv run --no-sync pip-audit --disable-pip --require-hashes -r release.txt
