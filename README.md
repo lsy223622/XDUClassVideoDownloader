@@ -18,7 +18,7 @@
 
 5.0 在保留原有命令行下载方式的基础上，新增本地 WebUI。您可以直接在浏览器中完成单课程下载、批量下载、登录配置和本地视频播放；新版和旧版录直播平台的课程均可下载。
 
-从源码运行时，三个旧入口仍然保持不变：`XDUClassVideoDownloader.py`、`Automation.py` 和 `WebUI.py` 只是兼容启动器，实际实现位于 `xduclassvideodownloader/`。业务逻辑集中在 `core`，命令行前端位于 `cli`，Flask 前端位于 `web`；因此普通用户无需改变启动方式，开发者可以通过 Core facade 复用同一套认证、课程扫描和下载流程。
+从源码运行时，`XDUClassVideoDownloader.py`、`Automation.py` 和 `WebUI.py` 负责设置运行目录并启动相应程序，实际实现位于 `xduclassvideodownloader/`。业务逻辑集中在 `core`，命令行前端位于 `cli`，Flask 前端位于 `web`；因此普通用户无需改变启动方式，开发者可以通过 Core facade 复用同一套认证、课程扫描和下载流程。
 
 - [XDUClassVideoDownloader](#xduclassvideodownloader)
   - [🎉🎉 5.0 版本重大更新：新增本地 WebUI，下载、播放、设置一体化 🎉🎉](#-50-版本重大更新新增本地-webui下载播放设置一体化-)
@@ -295,9 +295,26 @@ Automation.exe --video-type teacher
 
 ## **打包**
 
-在项目根目录准备好 `.venv`（已安装项目依赖和 PyInstaller）、三份 `.spec` 文件及 `ffmpeg_min.exe`，双击 `build.bat` 即可依次构建三个程序，无需手动激活虚拟环境。
+Windows 和 Docker 共用 [FFmpeg 构建脚本](scripts/build-ffmpeg.sh)。脚本下载并校验 FFmpeg 9.1 源码，再编译本地 MP4、TS 片段合并和媒体时长读取所需的组件。Docker 构建时自动完成这一步。
+
+在 Windows 上，从 MSYS2 MINGW64 终端进入项目根目录，执行以下命令生成 `ffmpeg_min.exe`。如果已有同名文件，请先备份。
+
+```bash
+pacman -S --needed mingw-w64-x86_64-gcc make nasm curl tar xz
+bash scripts/build-ffmpeg.sh
+```
+
+Windows CI 使用 Python 3.15，在独立虚拟环境中安装最新兼容依赖。将 UPX 5.3.1 加入 `PATH` 后，PyInstaller 会在打包时压缩适用的二进制文件。
+
+在项目的 `.venv` 中运行 `python -m pip install -U -r requirements.txt pyinstaller`，双击 `build.bat` 即可依次构建三个程序。
 
 脚本从 `xduclassvideodownloader/_version.py` 读取版本号。三个程序全部构建成功后，输出到 `dist/`，命名为 `XDUClassVideoDownloader_v版本号-beta.exe`、`Automation_v版本号-beta.exe` 和 `WebUI_v版本号-beta.exe`。如果本版本的任一目标文件已存在，脚本会在构建前停止，请先更新版本号。构建使用独立临时目录，保留 `dist/` 中已有程序。
+
+### GitHub Actions
+
+修改 `scripts/build-ffmpeg.sh` 时，**FFmpeg integration** 会使用完整版 FFmpeg 生成测试片段，再用精简版验证合并结果。本地复测时，将 `FFMPEG_BINARY` 设为精简版的绝对路径，确保 `PATH` 中有完整版 FFmpeg。
+
+手动运行 **Build distributions** 可下载 `windows-x64` 构建产物，并验证 Linux AMD64 和 ARM64 镜像构建。推送 `v*` 标签还会将多架构镜像推送到 GHCR，镜像标签与 Git 标签一致，例如 `ghcr.io/lsy223622/xduclassvideodownloader:v5.3.0-beta`。使用时请替换为已发布的版本号。
 
 ## **注意事项**
 
