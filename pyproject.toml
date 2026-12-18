@@ -21,6 +21,17 @@ dependencies = [
 web = ["flask>=3.0.0"]
 dev = ["pytest>=8.0.0"]
 
+[dependency-groups]
+windows-build = ["pyinstaller"]
+audit = ["pip-audit"]
+
+[tool.uv]
+exclude-newer = "7 days"
+
+[tool.uv.dependency-groups]
+windows-build = {requires-python = ">=3.15"}
+audit = {requires-python = ">=3.15"}
+
 [project.scripts]
 xduclassvideodownloader = "xduclassvideodownloader.cli.single:run"
 xduclassvideodownloader-automation = "xduclassvideodownloader.cli.automation:run"
