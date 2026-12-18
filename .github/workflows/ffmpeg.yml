@@ -1,0 +1,29 @@
+name: FFmpeg integration
+
+on:
+  push:
+    branches: [main]
+    paths: [scripts/build-ffmpeg.sh]
+  pull_request:
+    paths: [scripts/build-ffmpeg.sh]
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+      - name: Prepare media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nasm ffmpeg
+          bash scripts/build-ffmpeg.sh
+      - name: Verify TS remux, duration and frame order
+        run: |
+          python -m pip install -e ".[dev]"
+          FFMPEG_BINARY="$PWD/ffmpeg" python -m pytest -q tests/test_contiguous_merge.py::test_ts_lessons_extend_mp4_range_without_timebase_gaps

@@ -1,5 +1,6 @@
 """连续节次合并与字幕回归测试。"""
 
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -185,10 +186,13 @@ def test_single_lesson_mode_keeps_all_three_periods(tmp_path, local_media, monke
 
 
 def test_ts_lessons_extend_mp4_range_without_timebase_gaps(tmp_path, monkeypatch):
+    binary = os.environ.get("FFMPEG_BINARY")
+    if not binary:
+        pytest.skip("设置 FFMPEG_BINARY 后验证精简版 FFmpeg")
+    assert Path(binary).is_file()
     bundled_ffmpeg = Path(__file__).resolve().parents[1] / "ffmpeg.exe"
     ffmpeg = str(bundled_ffmpeg) if bundled_ffmpeg.is_file() else shutil.which("ffmpeg")
-    if not ffmpeg:
-        pytest.skip("需要完整 FFmpeg 生成媒体样本")
+    assert ffmpeg, "需要完整 FFmpeg 生成媒体样本"
 
     for period, color in [(9, "red"), (10, "green"), (11, "blue")]:
         subprocess.run([
@@ -203,7 +207,6 @@ def test_ts_lessons_extend_mp4_range_without_timebase_gaps(tmp_path, monkeypatch
         shutil.copyfile(tmp_path / f"{url.rsplit('/', 1)[1]}.ts", Path(save_dir) / filename)
         return True
 
-    monkeypatch.setattr(downloader, "get_ffmpeg_path", lambda: ffmpeg)
     monkeypatch.setattr(downloader, "download_m3u8", download)
     monkeypatch.setattr(downloader, "get_video_subtitles_vtt", lambda *args, **kwargs: None)
     destination = tmp_path / "output"
