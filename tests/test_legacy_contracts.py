@@ -1,44 +1,41 @@
-"""Characterization tests for the existing 5.0 entrypoints and contracts."""
+"""Entry point and core behavior contracts."""
 
+import os
+import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 
-def test_single_cli_help_does_not_require_auth(monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["XDUClassVideoDownloader.py", "--help"])
-    with pytest.raises(SystemExit) as exc:
-        import XDUClassVideoDownloader as entry
-
-        entry.parse_main_arguments()
-    assert exc.value.code == 0
-
-
-def test_automation_cli_help_does_not_require_auth(monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["Automation.py", "--help"])
-    with pytest.raises(SystemExit) as exc:
-        import Automation as entry
-
-        entry.parse_automation_arguments()
-    assert exc.value.code == 0
+@pytest.mark.parametrize("script", ["XDUClassVideoDownloader.py", "Automation.py", "WebUI.py"])
+def test_launcher_help_does_not_require_auth(script, tmp_path):
+    path = Path(__file__).resolve().parents[1] / script
+    subprocess.run(
+        [sys.executable, str(path), "--help"],
+        cwd=tmp_path,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        check=True,
+        timeout=30,
+    )
 
 
 def test_webui_default_host_and_port():
-    import WebUI
+    from xduclassvideodownloader.web.app import DEFAULT_WEBUI_HOST, DEFAULT_WEBUI_PORT
 
-    assert WebUI.DEFAULT_WEBUI_HOST == "127.0.0.1"
-    assert WebUI.DEFAULT_WEBUI_PORT == 5050
+    assert DEFAULT_WEBUI_HOST == "127.0.0.1"
+    assert DEFAULT_WEBUI_PORT == 5050
 
 
 def test_auth_cookie_contract_is_case_sensitive():
-    from config import REQUIRED_AUTH_COOKIES
+    from xduclassvideodownloader.core.config import REQUIRED_AUTH_COOKIES
 
     assert REQUIRED_AUTH_COOKIES == ("_d", "UID", "vc3")
 
 
 def test_course_directory_and_filename_contract():
-    from downloader import _build_base_filename
-    from utils import remove_invalid_chars
+    from xduclassvideodownloader.core.downloader import _build_base_filename
+    from xduclassvideodownloader.core.utils import remove_invalid_chars
 
     course_name = remove_invalid_chars("数据结构:实验")
     assert course_name == "数据结构_实验"
@@ -50,7 +47,7 @@ def test_course_directory_and_filename_contract():
 def test_automation_course_update_preserves_disabled_selection():
     import configparser
 
-    from config import update_course_config
+    from xduclassvideodownloader.core.config import update_course_config
 
     config = configparser.ConfigParser()
     config["101"] = {
@@ -71,15 +68,15 @@ def test_automation_course_update_preserves_disabled_selection():
 
 
 def test_update_check_failure_is_non_fatal(monkeypatch):
-    import api
+    from xduclassvideodownloader.core import platform
 
     monkeypatch.setattr(
-        api,
+        platform,
         "fetch_update_info",
         lambda: {"ok": False, "allow_start": True, "error_kind": "network"},
     )
 
-    assert api.check_update() is True
+    assert platform.check_update() is True
 
 
 def test_parse_week_ranges_preserves_existing_contract():

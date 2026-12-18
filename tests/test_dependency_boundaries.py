@@ -27,8 +27,8 @@ def test_core_never_imports_web_or_flask():
             assert not module.startswith("xduclassvideodownloader.web")
 
 
-def test_web_does_not_import_legacy_root_modules():
-    forbidden = {"XDUClassVideoDownloader", "Automation", "WebUI", "api", "config", "downloader", "utils", "validator"}
+def test_web_does_not_import_root_launchers():
+    forbidden = {"XDUClassVideoDownloader", "Automation", "WebUI"}
     for path in (PACKAGE_ROOT / "web").glob("*.py"):
         for module, names in _imports(path):
             assert module.split(".", 1)[0] not in forbidden

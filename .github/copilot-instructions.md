@@ -6,7 +6,7 @@
 
 ```
 XDUClassVideoDownloader.py / Automation.py / WebUI.py
-    ↓ 兼容启动器
+    ↓ 启动器
 xduclassvideodownloader.cli / xduclassvideodownloader.web
     ↓ 仅调用公开 Core facade
 xduclassvideodownloader.core
@@ -15,7 +15,7 @@ xduclassvideodownloader.core
     └─ utils / validator / paths
 ```
 
-根目录的三个入口和 `api.py`、`config.py`、`downloader.py`、`utils.py`、`validator.py` 保留 5.x 兼容名称；新代码必须依赖包内模块，不得反向依赖根目录兼容 shim。
+三个根目录入口负责设置运行目录并调用包内实现。
 
 ### 2. 模块职责与依赖边界
 
@@ -30,7 +30,7 @@ xduclassvideodownloader.core
 | **cli** | argparse、交互提示、用户输出和退出码；实际操作调用 Core facade |
 | **web** | Flask 工厂、访问控制、认证/下载/设置/媒体库路由；不得访问 Core 私有符号 |
 
-Core 不得 import Flask 或 `xduclassvideodownloader.web`。Web/CLI 不得 import Core 私有名称、直接修改认证缓存、直接调用 `core.downloader` 或根目录业务模块。
+Core 不得 import Flask 或 `xduclassvideodownloader.web`。Web/CLI 不得 import Core 私有名称、直接修改认证缓存、直接调用 `core.downloader`。
 
 ### 3. 不可破坏的约定
 

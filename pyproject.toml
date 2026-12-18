@@ -24,7 +24,7 @@ dev = ["pytest>=8.0.0"]
 [project.scripts]
 xduclassvideodownloader = "xduclassvideodownloader.cli.single:run"
 xduclassvideodownloader-automation = "xduclassvideodownloader.cli.automation:run"
-xduclassvideodownloader-webui = "xduclassvideodownloader.web.app:run"
+xduclassvideodownloader-webui = "xduclassvideodownloader.web.app:main"
 
 [tool.setuptools.dynamic]
 version = {attr = "xduclassvideodownloader._version.__version__"}
