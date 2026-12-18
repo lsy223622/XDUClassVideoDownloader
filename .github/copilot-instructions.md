@@ -34,7 +34,7 @@ Core 不得 import Flask 或 `xduclassvideodownloader.web`。Web/CLI 不得 impo
 
 ### 3. 不可破坏的约定
 
-- Python 最低版本为 3.8，推荐 3.11。
+- Python 最低版本为 3.11.5，推荐 3.15。
 - 保持 `python XDUClassVideoDownloader.py`、`python Automation.py`、`python WebUI.py` 以及三个 `.bat` 文件的用途。
 - 输出目录命名：`{YEAR}年{COURSECODE}{COURSENAME}`。
 - 文件名保留周、星期、节次以及 `pptVideo` / `teacherTrack` 契约。

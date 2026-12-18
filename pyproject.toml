@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "XDUClassVideoDownloader"
 description = "西安电子科技大学录直播平台课程视频下载器"
 dynamic = ["version"]
-requires-python = ">=3.8"
+requires-python = ">=3.11.5"
 dependencies = [
   "requests>=2.32.4",
   "beautifulsoup4>=4.13.5",

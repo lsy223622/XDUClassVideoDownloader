@@ -78,7 +78,7 @@
 
 ## **环境准备**
 
-1. **Python**：推荐 Python 3.15。项目支持 Python 3.8 及以上，旧解释器可安装的部分依赖已有公开漏洞，建议使用新版 Python。
+1. **Python**：需要 Python 3.11.5 及以上，推荐 Python 3.15。
 2. **依赖**：在项目根目录使用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 按锁文件安装，并启动 WebUI。
 
    ```shell
