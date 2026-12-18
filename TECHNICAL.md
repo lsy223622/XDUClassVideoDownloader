@@ -63,6 +63,9 @@ XDUClassVideoDownloader 是一个在本机运行的课程录直播下载工具�
 ├─ WEBUI.md                    WebUI 页面操作说明
 ├─ LOGGING.md                  日志级别与文件说明
 ├─ requirements.txt            Python 依赖清单
+├─ Dockerfile                  容器镜像构建描述（WebUI 部署）
+├─ docker-compose.yml          容器编排：端口映射与目录挂载
+├─ .dockerignore               构建上下文排除清单
 ├─ *.bat                       Windows 源码版启动快捷脚本
 └─ *.spec                      本地 PyInstaller 打包描述文件（如存在）
 ```
@@ -97,6 +100,10 @@ XDUClassVideoDownloader 是一个在本机运行的课程录直播下载工具�
 `WebUI.py` 启动 Flask 本地服务，默认监听 `127.0.0.1:5050`。如果起始端口已被占用，会在后续端口中寻找可用端口；启动参数也允许覆盖监听地址、起始端口和自动打开浏览器的行为。静态页面由打包资源路径 `xduclassvideodownloader/web/static/` 直接提供，不使用 Node.js、打包器或额外的前端运行时。
 
 WebUI 将单课程请求转发给 `core.download_course(CourseDownloadOptions(...))`，将批量请求转发给 `core.download_courses(...)`。这保证了 CLI 与网页在认证、文件名、下载策略和输出目录上的行为一致。
+
+### Docker 部署入口
+
+`Dockerfile` 基于 `python:3.12-slim` 并内置 FFmpeg，以 `python -m xduclassvideodownloader.web` 启动 WebUI，监听 `0.0.0.0:5050`。容器工作目录为 `/data`，`auth.ini`、`automation_config.ini`、日志和下载的课程目录都写入该目录。Compose 将 `./data` 挂载到 `/data`，默认仅发布到 `127.0.0.1:5050`。进程以 UID 1000 运行，通过 `--strict-port` 固定端口。
 
 ## 核心下载链路
 

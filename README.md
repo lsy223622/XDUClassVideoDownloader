@@ -177,6 +177,28 @@ WebUI 包含以下页面：
      - 程序会自动检查并更新旧版本的配置文件，确保包含 `video_type` 参数。
      - 若要重新扫描所有课程或更换学期，只需删除 `automation_config.ini` 文件后重新运行脚本即可。
 
+### **Docker 容器部署**
+
+在仓库根目录创建数据目录。容器以 UID 1000 运行，需要对目录有读写和进入权限。以下命令适用于 Linux 上新建的空目录：
+
+```shell
+mkdir data
+sudo chown 1000:1000 data
+sudo chmod 700 data
+```
+
+已有目录请先检查权限。NAS 用户可在存储管理界面为 UID 1000 授权。启动服务：
+
+```shell
+docker compose up -d --build
+```
+
+在宿主机访问 `http://127.0.0.1:5050/`。执行 `docker compose down` 可停止服务。
+
+- **数据目录**：`./data` 挂载到容器的 `/data`，保存视频、日志和包含认证信息的 `auth.ini`。请勿公开共享整个目录。
+- **端口**：容器固定监听 5050。要改用宿主机的 8080 端口，将 Compose 映射改为 `127.0.0.1:8080:5050`，执行 `docker compose up -d` 即可。
+- **远程访问**：默认仅宿主机可访问。远程服务器可先通过 SSH 端口转发访问。开放到局域网前，请先设置 WebUI 访问密码并限制客户端网段，再将映射中的 `127.0.0.1` 改为宿主机的局域网地址，重新执行 `docker compose up -d`。详见 [局域网访问](WEBUI.md#局域网访问)。
+
 ## **命令行参数详解**
 
 三个核心脚本都支持命令行参数，方便进阶用户或自动化调用。打包的 `.exe` 程序同样支持这些参数。
@@ -185,11 +207,12 @@ WebUI 包含以下页面：
 
 ```shell
 # 用法
-python WebUI.py [--host HOST] [--port PORT] [--no-browser]
+python WebUI.py [--host HOST] [--port PORT] [--strict-port] [--no-browser]
 ```
 
 - `--host HOST` (可选): 指定 WebUI 监听地址。默认读取 `auth.ini` 中的 `WEBUI.bind_host`；未配置时使用 `127.0.0.1`。
 - `--port PORT` (可选): 指定起始端口，默认为 `5050`。如果端口被占用，程序会自动尝试后续端口。
+- `--strict-port`：指定端口不可用时退出，默认仍会尝试后续端口。
 - `--no-browser` (可选): 启动后不自动打开浏览器，适合远程或局域网访问。
 
 **示例:**
