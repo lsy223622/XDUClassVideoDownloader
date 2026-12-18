@@ -53,5 +53,5 @@ if defined STAGING (
 )
 if not "%RESULT%"=="0" echo Build stopped. Existing programs have been kept.
 popd
-pause
+if not defined CI pause
 exit /b %RESULT%
