@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # Requirements for XDUClassVideoDownloader
 # Notes:
 # - FFmpeg is an external binary (not a Python package). See README.md for how to install it.
