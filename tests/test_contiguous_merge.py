@@ -166,6 +166,31 @@ def test_mixed_container_merge_failure_keeps_sources(tmp_path, local_media, monk
     assert not list(tmp_path.glob(".*"))
 
 
+@pytest.mark.parametrize("existing, incoming", [
+    (["示例甲(III)"], "示例甲（Ⅲ）"),
+    (["示例甲（Ⅲ）", "示例甲(III)"], "示例甲(III)"),
+    (["示例乙（Ⅱ）", "示例乙(Ⅱ)"], "示例乙(Ⅱ)"),
+    (["示例甲（Ⅲ）"], "示例甲(III)"),
+])
+def test_course_name_variants_reuse_directory_and_file_prefix(tmp_path, local_media, monkeypatch, existing, incoming):
+    monkeypatch.chdir(tmp_path)
+    for name in [*existing, "示例甲（Ⅵ）"]:
+        (tmp_path / f"2026年CS101{name}").mkdir()
+    before = set(tmp_path.iterdir())
+    entry = {"id": 9, "courseCode": "CS101", "courseName": incoming,
+             "startTime": {"time": 1792368000000, "month": 9, "date": 19},
+             "endTime": {"time": 1792371600000}, "jie": 9, "days": 8}
+    monkeypatch.setattr(downloader, "get_initial_data", lambda *args, **kwargs: [entry])
+    monkeypatch.setattr(downloader, "detect_api_version", lambda data: "new")
+    monkeypatch.setattr(downloader, "fetch_video_links", lambda *args: lesson_row(9))
+    monkeypatch.setattr(downloader, "get_app_path", lambda *parts: tmp_path.joinpath(*parts))
+
+    assert downloader.download_course_videos(9, single=1, video_type="ppt")
+    assert not set(tmp_path.glob("2026年*")) - before
+    directory = tmp_path / f"2026年CS101{existing[0]}"
+    assert list(directory.glob(f"CS101{existing[0]}*第9节-pptVideo.mp4"))
+
+
 def test_single_lesson_mode_keeps_all_three_periods(tmp_path, local_media, monkeypatch):
     monkeypatch.chdir(tmp_path)
     entries = [

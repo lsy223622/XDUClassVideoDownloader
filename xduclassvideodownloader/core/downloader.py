@@ -34,6 +34,7 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 from contextlib import closing
 from pathlib import Path
 from threading import Lock
@@ -210,6 +211,27 @@ def _get_row_filename_components(row: List[Any]) -> Optional[Tuple[int, int, Any
     except Exception as e:
         logger.warning(f"解析行数据时出错: {e}")
         return None
+
+
+# 仅在查找目录时折叠括号和罗马数字，保留磁盘上的文件名前缀。
+_COURSE_NAME_TRANSLATION = str.maketrans({
+    "（": "(", "）": ")",
+    **{char: unicodedata.normalize("NFKC", char) for char in "ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ"},
+})
+
+
+def _resolve_course_name(year: int, course_code: str, course_name: str) -> str:
+    prefix = f"{year}年{course_code}"
+    key = course_name.translate(_COURSE_NAME_TRANSLATION)
+    matches = []
+    for path in Path(".").iterdir():
+        if not path.name.startswith(prefix):
+            continue
+        name = path.name[len(prefix):]
+        if name.translate(_COURSE_NAME_TRANSLATION) == key and not path.is_symlink() and path.is_dir():
+            matches.append(name)
+    # 已有多个写法时优先全角括号，避免随接口返回值切换目录。
+    return min(matches, key=lambda name: ("（" not in name, name), default=course_name)
 
 
 def _build_base_filename(
@@ -1953,6 +1975,7 @@ def download_course_videos(
         course_name = remove_invalid_chars(first_entry.get("courseName", "未知课程名"))
 
         _emit(observer, "course", name=course_name, code=course_code)
+        course_name = _resolve_course_name(year, course_code, course_name)
         save_dir = f"{year}年{course_code}{course_name}"
 
         clear_status()
