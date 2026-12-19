@@ -156,10 +156,15 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows-x64
+          path: assets
       - name: Verify Windows assets
+        working-directory: assets
         run: |
           sha256sum --check --strict SHA256SUMS.txt
       - name: Create release draft
@@ -167,5 +172,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --draft --title "$GITHUB_REF_NAME" --generate-notes ./*.exe SHA256SUMS.txt
+          tag=$GITHUB_REF_NAME
+          previous=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          title="$(TZ=Asia/Shanghai date +%Y-%-m-%-d) ${tag#v}"
+          sed -e "s|@TAG@|$tag|g" -e "s|@PREVIOUS@|$previous|g" \
+              -e "s|@URL@|$GITHUB_SERVER_URL/$GITHUB_REPOSITORY|g" \
+              -e "s|@IMAGE@|${GITHUB_REPOSITORY,,}|g" .github/release-template.md > notes.md
+          awk '{sub(/\r$/, ""); printf "- %s\n  - `%s`\n", $2, toupper($1)}' assets/SHA256SUMS.txt >> notes.md
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "${title%-beta}" \
+            --notes-file notes.md assets/*.exe assets/SHA256SUMS.txt

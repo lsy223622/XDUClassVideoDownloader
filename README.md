@@ -334,7 +334,7 @@ Windows CI 使用 Python 3.15 和 `uv.lock` 中的依赖。将 UPX 5.3.1 加入 
 
 手动运行 **Build distributions** 会测试多架构镜像，并提供包含三个 EXE 和 `SHA256SUMS.txt` 的 `windows-x64` 构建产物。Windows 用户可在下载目录运行 `Get-FileHash *.exe -Algorithm SHA256` 核对校验值。
 
-发行前同步更新 `_version.py` 和 Compose 默认镜像版本。推送与源码版本匹配的标签（例如 `v5.3.0-beta` 或 `v5.3.0`）后，工作流会推送同名 GHCR 镜像，验证双架构匿名拉取，再创建附带 EXE 和校验文件的 GitHub Release 草稿。首次发布如因镜像私有而失败，请将 GHCR 包的可见性设为公开后重新运行失败的任务。检查草稿后手动发布。
+发行前同步更新 `_version.py` 和 Compose 默认镜像版本。推送与源码版本匹配的标签（例如 `v5.3.0-beta` 或 `v5.3.0`）后，工作流会推送同名 GHCR 镜像，验证双架构匿名拉取，再创建附带 EXE 和校验文件的 GitHub Release 草稿。首次发布如因镜像私有而失败，请将 GHCR 包的可见性设为公开后重新运行失败的任务。草稿标题自动填入北京时间的日期和版本号，正文按 [.github/release-template.md](.github/release-template.md) 填入下载说明、版本对比链接和 SHA-256。补全标题和更新内容后手动发布。
 
 ## **注意事项**
 
