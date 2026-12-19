@@ -1,7 +1,6 @@
 services:
   webui:
-    build: .
-    image: xdu-class-video-downloader
+    image: ${XDU_IMAGE:-ghcr.io/lsy223622/xduclassvideodownloader:v5.3.0-beta}
     ports:
       - "127.0.0.1:5050:5050"
     volumes:

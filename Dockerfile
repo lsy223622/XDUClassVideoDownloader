@@ -21,4 +21,6 @@ RUN adduser -D -u 1000 appuser && mkdir /data && chown appuser:appuser /data
 USER appuser
 WORKDIR /data
 EXPOSE 5050
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD ["python", "-c", "import http.client; c=http.client.HTTPConnection('127.0.0.1', 5050, timeout=5); c.request('GET', '/'); exit(c.getresponse().status not in (200, 403))"]
 CMD ["python", "-m", "xduclassvideodownloader.web", "--host", "0.0.0.0", "--port", "5050", "--strict-port", "--no-browser"]
