@@ -182,7 +182,7 @@ WebUI 包含以下页面：
 
 ### **Docker 容器部署**
 
-在仓库根目录创建数据目录。容器以 UID 1000 运行，需要对目录有读写和进入权限。以下命令适用于 Linux 上新建的空目录：
+将 [docker-compose.yml](docker-compose.yml) 保存到空目录，在该目录执行以下命令。默认拉取对应版本的 GHCR 镜像，支持 Linux AMD64 和 ARM64。容器以 UID 1000 运行，需要对目录有读写和进入权限。以下命令适用于 Linux 上新建的空目录：
 
 ```shell
 mkdir data
@@ -193,10 +193,19 @@ sudo chmod 700 data
 已有目录请先检查权限。NAS 用户可在存储管理界面为 UID 1000 授权。启动服务：
 
 ```shell
-docker compose up -d --build
+docker compose up -d --wait
 ```
 
-在宿主机访问 `http://127.0.0.1:5050/`。执行 `docker compose down` 可停止服务。
+在宿主机访问 `http://127.0.0.1:5050/`。执行 `docker compose ps` 查看健康状态，`docker compose down` 停止服务。
+
+如需运行未发布的源码版本，在仓库根目录准备好上述数据目录，执行：
+
+```shell
+docker build -t xdu-webui:local .
+XDU_IMAGE=xdu-webui:local docker compose up -d --wait
+```
+
+后续执行 Compose 命令时请沿用相同的 `XDU_IMAGE` 设置。
 
 - **数据目录**：`./data` 挂载到容器的 `/data`，保存视频、日志和包含认证信息的 `auth.ini`。请勿公开共享整个目录。
 - **端口**：容器固定监听 5050。要改用宿主机的 8080 端口，将 Compose 映射改为 `127.0.0.1:8080:5050`，执行 `docker compose up -d` 即可。
@@ -323,7 +332,9 @@ Windows CI 使用 Python 3.15 和 `uv.lock` 中的依赖。将 UPX 5.3.1 加入 
 
 修改 `scripts/build-ffmpeg.sh` 时，**FFmpeg integration** 会使用完整版 FFmpeg 生成测试片段，再用精简版验证合并结果。本地复测时，将 `FFMPEG_BINARY` 设为精简版的绝对路径，确保 `PATH` 中有完整版 FFmpeg。
 
-手动运行 **Build distributions** 可下载 `windows-x64` 构建产物，并验证 Linux AMD64 和 ARM64 镜像构建。推送 `v*` 标签还会将多架构镜像推送到 GHCR，镜像标签与 Git 标签一致，例如 `ghcr.io/lsy223622/xduclassvideodownloader:v5.3.0-beta`。使用时请替换为已发布的版本号。
+手动运行 **Build distributions** 会测试多架构镜像，并提供包含三个 EXE 和 `SHA256SUMS.txt` 的 `windows-x64` 构建产物。Windows 用户可在下载目录运行 `Get-FileHash *.exe -Algorithm SHA256` 核对校验值。
+
+发行前同步更新 `_version.py` 和 Compose 默认镜像版本。推送与源码版本匹配的标签（例如 `v5.3.0-beta` 或 `v5.3.0`）后，工作流会推送同名 GHCR 镜像，验证双架构匿名拉取，再创建附带 EXE 和校验文件的 GitHub Release 草稿。首次发布如因镜像私有而失败，请将 GHCR 包的可见性设为公开后重新运行失败的任务。检查草稿后手动发布。
 
 ## **注意事项**
 

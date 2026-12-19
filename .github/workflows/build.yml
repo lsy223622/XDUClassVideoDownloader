@@ -9,6 +9,21 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check source, Compose and release versions
+        run: |
+          version=$(python -c 'from xduclassvideodownloader._version import __version__; print(__version__)')
+          echo "Source version: $version"
+          image=$(XDU_IMAGE= docker compose config --images)
+          [[ "${image##*:}" == "v$version-beta" || "${image##*:}" == "v$version" ]]
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_NAME" != "v$version" && "$GITHUB_REF_NAME" != "v$version-beta" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match $image"
+            exit 1
+          fi
+
   tests:
     uses: ./.github/workflows/tests.yml
 
@@ -16,7 +31,7 @@ jobs:
     uses: ./.github/workflows/audit.yml
 
   windows:
-    needs: [tests, audit]
+    needs: [version, tests, audit]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -63,14 +78,22 @@ jobs:
             & $file.FullName --help
             if ($LASTEXITCODE) { throw $file.Name }
           }
+      - name: Generate SHA-256 checksums
+        run: |
+          Get-ChildItem dist/*.exe | Sort-Object Name | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt -Encoding utf8NoBOM
       - uses: actions/upload-artifact@v7
         with:
           name: windows-x64
-          path: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/SHA256SUMS.txt
           if-no-files-found: error
 
   docker:
-    needs: [tests, audit]
+    needs: [version, tests, audit]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -94,6 +117,17 @@ jobs:
         run: |
           docker run --rm local/webui:test ffmpeg -version
           docker run --rm local/webui:test xduclassvideodownloader-webui --help
+      - name: Check Compose health and application version
+        env:
+          XDU_IMAGE: local/webui:test
+        run: |
+          trap 'docker compose down' EXIT
+          mkdir -p data
+          sudo chown 1000:1000 data
+          docker compose up -d --wait --wait-timeout 90
+          curl -fsS http://127.0.0.1:5050/ > /dev/null
+          installed=$(docker compose exec -T webui python -c 'from importlib.metadata import version; print(version("XDUClassVideoDownloader"))')
+          test "$installed" = "$(python -c 'from xduclassvideodownloader._version import __version__; print(__version__)')"
       - uses: docker/login-action@v4
         if: github.event_name == 'push'
         with:
@@ -108,3 +142,30 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Verify anonymous pulls
+        if: github.event_name == 'push'
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          for arch in amd64 arm64; do
+            docker pull --platform "linux/$arch" "$IMAGE:$GITHUB_REF_NAME"
+          done
+
+  release:
+    needs: [windows, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-x64
+      - name: Verify Windows assets
+        run: |
+          sha256sum --check --strict SHA256SUMS.txt
+      - name: Create release draft
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --draft --title "$GITHUB_REF_NAME" --generate-notes ./*.exe SHA256SUMS.txt
