@@ -166,6 +166,23 @@ def test_mixed_container_merge_failure_keeps_sources(tmp_path, local_media, monk
     assert not list(tmp_path.glob(".*"))
 
 
+def test_course_directory_prefers_more_videos_then_full_width(tmp_path, monkeypatch, caplog):
+    monkeypatch.chdir(tmp_path)
+    first = tmp_path / "2026年CS101示例甲(III)"
+    second = tmp_path / "2026年CS101示例甲（Ⅲ）"
+    first.mkdir()
+    second.mkdir()
+    (first / "a.mp4").touch()
+    (first / "b.TS").touch()
+    (second / "a.mp4").touch()
+    (second / "a.srt").touch()
+    (second / "b.mp4").mkdir()
+    assert downloader._resolve_course_name(2026, "CS101", "示例甲（Ⅲ）") == "示例甲(III)"
+    assert caplog.text.count("多个同名课程目录") == 1
+    (second / "c.ts").touch()
+    assert downloader._resolve_course_name(2026, "CS101", "示例甲(III)") == "示例甲（Ⅲ）"
+
+
 @pytest.mark.parametrize("existing, incoming", [
     (["示例甲(III)"], "示例甲（Ⅲ）"),
     (["示例甲（Ⅲ）", "示例甲(III)"], "示例甲(III)"),

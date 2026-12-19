@@ -230,8 +230,19 @@ def _resolve_course_name(year: int, course_code: str, course_name: str) -> str:
         name = path.name[len(prefix):]
         if name.translate(_COURSE_NAME_TRANSLATION) == key and not path.is_symlink() and path.is_dir():
             matches.append(name)
-    # 已有多个写法时优先全角括号，避免随接口返回值切换目录。
-    return min(matches, key=lambda name: ("（" not in name, name), default=course_name)
+    if len(matches) < 2:
+        return matches[0] if matches else course_name
+
+    def priority(name: str) -> tuple[int, bool, str]:
+        videos = sum(
+            1 for path in Path(prefix + name).iterdir()
+            if path.suffix.lower() in {".mp4", ".ts"} and path.is_file()
+        )
+        return -videos, "（" not in name, name
+
+    selected = min(matches, key=priority)
+    logger.warning("发现多个同名课程目录，本次使用 %s，请检查其他目录是否有重复文件。", prefix + selected)
+    return selected
 
 
 def _build_base_filename(
