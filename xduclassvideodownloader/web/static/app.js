@@ -924,13 +924,17 @@ function wireVideoSync() {
     video.addEventListener("waiting", () => {
       if (video === getMasterVideo()) maintainVideoSync(false);
     });
-    video.addEventListener("canplay", () => maintainVideoSync(true));
+    // A seek can emit canplay again. Only resume here; the sync loop corrects drift.
+    video.addEventListener("canplay", () => {
+      if (state.activeVideos.includes(video)) maybeStartFollower(video);
+    });
     video.addEventListener("volumechange", () => handleAudioFocus(video));
     video.addEventListener("timeupdate", () => {
       if (video === state.subtitleDriver) updateSubtitle(getBaselineTime(video));
       if (video === getMasterVideo()) updateProgress();
     });
     video.addEventListener("loadedmetadata", () => {
+      if (!state.desiredPlaying && state.activeVideos.includes(video)) alignFollowers(getMasterVideo(), true);
       updatePlayerControls();
       updateVideoLayout();
     });
@@ -1029,10 +1033,11 @@ function alignFollowers(source, forceExact) {
   const baselineTime = getBaselineTime(source);
   for (const video of state.activeVideos) {
     if (video === source) continue;
-    if (video.readyState < 1) continue;
-    const targetTime = Math.max(0, getTrackTime(video, baselineTime));
+    if (video.readyState < 1 || (!forceExact && video.seeking)) continue;
+    const end = Number.isFinite(video.duration) ? video.duration : Infinity;
+    const targetTime = Math.min(end, Math.max(0, getTrackTime(video, baselineTime)));
     const diff = targetTime - video.currentTime;
-    if (forceExact || Math.abs(diff) > 0.22) {
+    if (Math.abs(diff) > (forceExact ? 0.01 : 0.22)) {
       markProgrammaticSeek(video);
       video.currentTime = targetTime;
       video.playbackRate = state.playbackRate;
@@ -1055,7 +1060,7 @@ function propagatePlaybackRate(source) {
 }
 
 function maybeStartFollower(video) {
-  if (!state.desiredPlaying || !video.paused || video.readyState < 3) return;
+  if (!state.desiredPlaying || !video.paused || video.ended || video.readyState < 3) return;
   const now = Date.now();
   const lastAttempt = state.lastPlayAttempt.get(video) || 0;
   if (now - lastAttempt < 1200) return;

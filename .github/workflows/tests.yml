@@ -34,5 +34,8 @@ jobs:
           version: '0.14.0'
       - name: Install project and test dependencies
         run: uv sync --locked --python ${{ matrix.python }} --extra web --extra dev
+      - name: Test WebUI video synchronization
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.15'
+        run: node --test tests/test_video_sync.cjs
       - name: Run tests
         run: uv run --no-sync python -m pytest -q
