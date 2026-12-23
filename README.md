@@ -12,8 +12,6 @@
 [![Static Badge](https://img.shields.io/badge/HOME-lsy223622.com-white?labelColor=396aa9)](https://lsy223622.com)
 [![Static Badge](https://img.shields.io/badge/BLOG-blog.lsy223622.com-white?labelColor=a6c4c2)](https://blog.lsy223622.com)
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/lsy223622/XDUClassVideoDownloader)
-
 ## 🎉🎉 5.0 版本重大更新：新增本地 WebUI，下载、播放、设置一体化 🎉🎉
 
 5.0 在保留原有命令行下载方式的基础上，新增本地 WebUI。您可以直接在浏览器中完成单课程下载、批量下载、登录配置和本地视频播放；新版和旧版录直播平台的课程均可下载。
